@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add the `{categoryMembers}` template tag for category notes across supported Wikis.
+
 ## [2.7.3](https://github.com/StrangeGirlMurph/obsidian-wikipedia-helper/releases/tag/2.7.3) (01.08.2026)
 
 - Comply with obsidians guidelines to improve the plugins review score

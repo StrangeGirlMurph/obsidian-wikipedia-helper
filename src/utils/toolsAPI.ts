@@ -52,3 +52,25 @@ export async function fetchData<T = any>(url: string): Promise<T | null> {
 		return null;
 	}
 }
+
+export async function fetchAll<T>(
+	url: string,
+	getPageResults: (response: any) => T[] | undefined
+): Promise<T[] | null> {
+	const results: T[] = [];
+	let continuationParams = "";
+
+	while (true) {
+		const response = await fetchData(url + continuationParams);
+		if (!response) return null;
+
+		const pageResults = getPageResults(response);
+		if (!pageResults) return null;
+		results.push(...pageResults);
+
+		if (!response.continue) return results;
+		continuationParams = Object.entries(response.continue as Record<string, string>)
+			.map(([key, value]) => `&${key}=${encodeURIComponent(value)}`)
+			.join("");
+	}
+}

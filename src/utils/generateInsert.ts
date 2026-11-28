@@ -7,7 +7,7 @@ import {
 	getWikipediaArticleIntros,
 	getWikipediaArticleThumbnails,
 } from "../API/wikipedia";
-import { getWikiArticleCategories } from "../API/mediawiki";
+import { getWikiArticleCategories, getWikiCategoryMembers } from "../API/mediawiki";
 import { Wiki } from "src/main";
 import { RateLimitError } from "./toolsAPI";
 
@@ -28,13 +28,20 @@ export async function generateInsert(
 	try {
 		if (wiki != "Wikivoyage") {
 			if (content.includes("{categories}")) {
-				const categories: string | null =
-					(await getWikiArticleCategories([article.title], settings.language, wiki))?.[0] ?? null;
+				const categories = await getWikiArticleCategories(article.title, settings.language, wiki);
 				insert = insert.replaceAll("{categories}", categories ?? "");
 				if (!categories) new Notice("Could not fetch the articles categories.");
 			}
 		} else {
 			insert = insert.replaceAll("{categories}", "");
+		}
+
+		if (content.includes("{categoryMembers}")) {
+			const categoryMembers = await getWikiCategoryMembers(article.title, article.languageCode, wiki);
+			insert = insert.replaceAll("{categoryMembers}", categoryMembers ?? "");
+			if (!categoryMembers) {
+				new Notice("Could not fetch category members. Select a category page from the current wiki.");
+			}
 		}
 
 		if (wiki == "Wikipedia") {
@@ -81,6 +88,7 @@ export async function generateInsert(
 			new Notice(e.message);
 			insert = insert
 				.replaceAll("{categories}", "")
+				.replaceAll("{categoryMembers}", "")
 				.replaceAll("{description}", "")
 				.replaceAll("{intro}", "")
 				.replaceAll("{thumbnail}", "")

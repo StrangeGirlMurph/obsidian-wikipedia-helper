@@ -1,6 +1,6 @@
 import { Wiki } from "src/main";
 import { Article } from "../utils/searchModal";
-import { fetchData, sortResponsesByTitle, titlesToURLParameter } from "../utils/toolsAPI";
+import { fetchAll, fetchData } from "../utils/toolsAPI";
 
 export async function getWikiArticles(
 	query: string,
@@ -26,27 +26,48 @@ export async function getWikiArticles(
 	}));
 }
 
+export async function getWikiCategoryMembers(
+	categoryTitle: string,
+	languageCode: string,
+	wiki: Wiki
+): Promise<string | null> {
+	// https://en.wikipedia.org/w/api.php?action=query&cmtitle=Category:Automotive_part_stubs&format=json&list=categorymembers&cmlimit=max
+	const url =
+		getAPIBaseURL(wiki, languageCode) +
+		"&action=query" +
+		"&list=categorymembers" +
+		"&cmlimit=max" +
+		`&cmtitle=${encodeURIComponent(categoryTitle)}`;
+	const members = await fetchAll<{ title: string }>(url, (response) => response?.query?.categorymembers);
+	if (!members) return null;
+
+	return members.map((member) => member.title).join(", ");
+}
+
 export async function getWikiArticleCategories(
-	titles: string[],
+	title: string,
 	languageCode: string,
 	wiki: Exclude<Wiki, "Wikivoyage">
-): Promise<(string | null)[] | null> {
-	// https://en.wikipedia.org/w/api.php?format=json&redirects=1&action=query&prop=categories&cllimit=500&clshow=!hidden&titles=Wikipedia
+): Promise<string | null> {
+	// https://en.wikipedia.org/w/api.php?format=json&redirects=1&action=query&prop=categories&cllimit=max&clshow=!hidden&titles=Wikipedia
 	const url =
 		getAPIBaseURL(wiki, languageCode) +
 		"&action=query" +
 		"&prop=categories" +
-		"&cllimit=500" +
+		"&cllimit=max" +
 		"&clshow=!hidden" +
-		"&titles=" +
-		titlesToURLParameter(titles);
+		`&titles=${encodeURIComponent(title)}`;
 
-	const response = await fetchData(url);
-	if (!response?.query?.pages) return null;
+	const pages = await fetchAll<any>(url, (response) =>
+		response?.query?.pages ? Object.values(response.query.pages) : undefined
+	);
+	if (!pages) return null;
 
-	return sortResponsesByTitle(titles, Object.values(response.query.pages) as any[])
-		.map((page: any) => page.categories || null)
-		.map((v) => v.map((c: any) => c.title.split(":")[1]).join(", "));
+	const categories = pages.flatMap((page: any) =>
+		(page.categories ?? []).map((category: any) => category.title.split(":")[1])
+	);
+
+	return categories.length ? categories.join(", ") : null;
 }
 
 function getAPIBaseURL(wiki: Wiki, languageCode: string) {
