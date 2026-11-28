@@ -9,9 +9,15 @@ export default [
 	{
 		ignores: ["node_modules/", "docs/", "main.js", "*.mjs"],
 	},
-	js.configs.recommended,
+	{
+		...js.configs.recommended,
+		files: ["**/*.{js,mjs,cjs,ts}"],
+	},
 	...obsidianmd.configs.recommended,
-	eslintPluginPrettierRecommended,
+	{
+		...eslintPluginPrettierRecommended,
+		files: ["**/*.{js,mjs,cjs,ts}"],
+	},
 	{
 		files: ["src/**/*.ts"],
 		languageOptions: {
@@ -41,6 +47,12 @@ export default [
 			"@typescript-eslint/no-unsafe-call": "off",
 			"@typescript-eslint/no-explicit-any": "off",
 			"@typescript-eslint/no-unnecessary-type-assertion": "off",
+		},
+	},
+	{
+		files: ["src/settings.ts"],
+		rules: {
+			"obsidianmd/no-static-styles-assignment": "off",
 		},
 	},
 ];
