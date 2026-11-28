@@ -4,7 +4,8 @@ const targetVersion = process.env.npm_package_version;
 
 // Ensure docs/changelog.md has an Unreleased header before proceeding
 let changelog = readFileSync("docs/changelog.md", "utf8");
-if (!changelog.includes("## [Unreleased]") && !changelog.includes("## Unreleased")) {
+const unreleasedHeader = /^## \[?Unreleased\]?[ \t]*$/im;
+if (!unreleasedHeader.test(changelog)) {
 	console.error(
 		"Error: Could not find '## [Unreleased]' header in docs/changelog.md. Please add changelog notes under '## [Unreleased]' before bumping version."
 	);
@@ -38,5 +39,5 @@ const yyyy = today.getFullYear();
 const dateStr = `${dd}.${mm}.${yyyy}`;
 
 const newHeader = `## [${targetVersion}](https://github.com/StrangeGirlMurph/obsidian-wikipedia-helper/releases/tag/${targetVersion}) (${dateStr})`;
-changelog = changelog.replace(/## \[\??Unreleased\]?/i, newHeader);
+changelog = changelog.replace(unreleasedHeader, newHeader);
 writeFileSync("docs/changelog.md", changelog);
